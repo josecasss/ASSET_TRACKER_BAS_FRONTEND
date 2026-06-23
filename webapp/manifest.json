@@ -54,15 +54,6 @@
   },
   "sap.ui5": {
     "flexEnabled": true,
-    "extends": {
-      "extensions": {
-        "sap.ui.controllerExtensions": {
-          "sap.fe.templates.ListReport.ListReportController#assettracker.assettracker::AssetList": {
-            "controllerName": "assettracker.assettracker.ext.controller.AssetUploadHandler"
-          }
-        }
-      }
-    },
     "dependencies": {
       "minUI5Version": "1.145.3",
       "libs": {
@@ -143,13 +134,13 @@
                   },
                   "actions": {
                     "DownloadTemplate": {
-                      "press": "downloadTemplate",
+                      "press": "assettracker.assettracker.ext.CustomActions.downloadTemplate",
                       "visible": true,
                       "enabled": true,
                       "text": "Download Template"
                     },
                     "UploadAssets": {
-                      "press": "openUploadDialog",
+                      "press": "assettracker.assettracker.ext.CustomActions.openUploadDialog",
                       "visible": true,
                       "enabled": true,
                       "text": "Upload Assets"
