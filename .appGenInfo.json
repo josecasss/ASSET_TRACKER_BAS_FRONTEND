@@ -1,0 +1,33 @@
+{
+  "generationParameters": {
+    "generationDate": "Tue Jun 23 2026 22:51:57 GMT+0000 (Coordinated Universal Time)",
+    "generatorPlatform": "SAP Business Application Studio",
+    "serviceType": "SAP System (ABAP Cloud)",
+    "metadataFilename": "",
+    "serviceUrl": "https://e9233ee0-105b-4c71-893f-d4b6f0ddd36a.abap.us10.hana.ondemand.com/sap/opu/odata4/sap/zui_asset_fc_o4fc/srvd/sap/zui_asset_fc_o4fc/0001/",
+    "appName": "asset_tracker",
+    "appTitle": "Asset Tracker",
+    "appDescription": "An SAP Fiori application for Tracking Asset.",
+    "appNamespace": "asset_tracker",
+    "ui5Theme": "sap_horizon",
+    "ui5Version": "1.145.3",
+    "enableEslint": true,
+    "enableTypeScript": false,
+    "showMockDataInfo": true,
+    "generatorVersion": "1.27.0",
+    "template": "List Report Page V4",
+    "generatorName": "SAP Fiori Application Generator",
+    "entityRelatedConfig": [
+      {
+        "type": "Main Entity",
+        "value": "Asset"
+      },
+      {
+        "type": "Navigation Entity",
+        "value": "_AssetHistory"
+      }
+    ],
+    "launchText": "To launch the generated application, run the following from the generated application root folder:\n\n```\n    npm start\n```",
+    "valueHelpDownloaded": true
+  }
+}
