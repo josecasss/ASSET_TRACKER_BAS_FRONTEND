@@ -15,8 +15,6 @@ sap.ui.define([
 
     var _sActionPath = '/Asset/com.sap.gateway.srvd.zui_asset_fc_o4fc.v0001.uploadAssets(...)';
 
-    // Finds the OData V4 model from any rendered UI element.
-    // oContext may be null for toolbar actions when no row is selected.
     function _resolveModel(oContext, aSelectedContexts) {
         if (oContext && typeof oContext.getModel === 'function') {
             return oContext.getModel();
@@ -24,7 +22,6 @@ sap.ui.define([
         if (aSelectedContexts && aSelectedContexts.length > 0) {
             return aSelectedContexts[0].getModel();
         }
-        // Fallback: scan Element registry for the first OData V4 model instance
         var oFound = null;
         UIElement.registry.filter(function (oElem) {
             if (!oFound) {
@@ -33,7 +30,7 @@ sap.ui.define([
                     if (oM && oM.isA && oM.isA('sap.ui.model.odata.v4.ODataModel')) {
                         oFound = oM;
                     }
-                } catch (e) { /* skip inaccessible elements */ }
+                } catch (e) { /* skip */ }
             }
         });
         return oFound;
@@ -81,8 +78,8 @@ sap.ui.define([
             var oFile = oEvent.getParameters().files[0];
             if (!oFile) { return; }
 
-            _sFileType    = oFile.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-            _sFileName    = oFile.name;
+            _sFileType = oFile.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+            _sFileName  = oFile.name;
 
             var oReader = new FileReader();
             oReader.onload = function (oE) {
@@ -97,7 +94,6 @@ sap.ui.define([
                 return;
             }
 
-            // Last-chance model resolution in case oContext was null on dialog open
             if (!_oModel) {
                 _oModel = _resolveModel(null, null);
             }
@@ -107,15 +103,18 @@ sap.ui.define([
                 return;
             }
 
-            var oCtx = _oModel.bindContext(_sActionPath);
+            var oModel = _oModel;
+            var oCtx   = oModel.bindContext(_sActionPath);
             oCtx.setParameter('mime_type',    _sFileType);
             oCtx.setParameter('file_name',    _sFileName);
             oCtx.setParameter('file_content', _sFileContent);
 
             oCtx.execute()
                 .then(function () {
-                    MessageToast.show('Upload completed. Check messages for details.');
                     _closeAndReset();
+                    // Refresh the entity set so new assets appear in the list
+                    oModel.refresh();
+                    MessageToast.show('Upload completed successfully. List refreshed.');
                 })
                 .catch(function (oError) {
                     var sMsg = (oError.error && oError.error.message) || oError.message || 'Upload failed';
@@ -137,7 +136,6 @@ sap.ui.define([
         _sFileContent = null;
         _sFileName    = null;
         _sFileType    = null;
-        // _oModel intentionally kept — stays valid for next upload
     }
 
     return oHandler;
