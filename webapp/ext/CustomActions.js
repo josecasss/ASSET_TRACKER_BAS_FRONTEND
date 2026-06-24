@@ -2,11 +2,11 @@ sap.ui.define([
     'sap/ui/export/Spreadsheet',
     'sap/m/MessageBox',
     'sap/m/MessageToast',
-    'sap/ui/core/Fragment'
-], function (Spreadsheet, MessageBox, MessageToast, Fragment) {
+    'sap/ui/core/Fragment',
+    'sap/ui/core/Element'
+], function (Spreadsheet, MessageBox, MessageToast, Fragment, UIElement) {
     'use strict';
 
-    // Module-level state (single dialog instance per session)
     var _pDialog      = null;
     var _oModel       = null;
     var _sFileContent = null;
@@ -15,14 +15,33 @@ sap.ui.define([
 
     var _sActionPath = '/Asset/com.sap.gateway.srvd.zui_asset_fc_o4fc.v0001.uploadAssets(...)';
 
+    // Finds the OData V4 model from any rendered UI element.
+    // oContext may be null for toolbar actions when no row is selected.
+    function _resolveModel(oContext, aSelectedContexts) {
+        if (oContext && typeof oContext.getModel === 'function') {
+            return oContext.getModel();
+        }
+        if (aSelectedContexts && aSelectedContexts.length > 0) {
+            return aSelectedContexts[0].getModel();
+        }
+        // Fallback: scan Element registry for the first OData V4 model instance
+        var oFound = null;
+        UIElement.registry.filter(function (oElem) {
+            if (!oFound) {
+                try {
+                    var oM = oElem.getModel && oElem.getModel();
+                    if (oM && oM.isA && oM.isA('sap.ui.model.odata.v4.ODataModel')) {
+                        oFound = oM;
+                    }
+                } catch (e) { /* skip inaccessible elements */ }
+            }
+        });
+        return oFound;
+    }
+
     var oHandler = {
 
-        /**
-         * Press handler: 'Download Template' toolbar button.
-         * Generates xlsx template with required column headers on the frontend.
-         * @param {sap.ui.model.odata.v4.Context} oContext binding context (may be null for collection action)
-         */
-        downloadTemplate: function (oContext) {
+        downloadTemplate: function (oContext, aSelectedContexts) {
             var aColumns = [
                 { label: 'Asset Description', property: 'asset_description', type: 'String', width: 40 },
                 { label: 'Company Code',       property: 'company_code',      type: 'String', width: 12 },
@@ -40,69 +59,51 @@ sap.ui.define([
             });
 
             oSheet.build()
-                .then(function () {
-                    MessageToast.show('Template downloaded successfully');
-                })
-                .catch(function (oError) {
-                    MessageBox.error('Error generating template: ' + oError.message);
-                })
-                .finally(function () {
-                    oSheet.destroy();
-                });
+                .then(function () { MessageToast.show('Template downloaded successfully'); })
+                .catch(function (oError) { MessageBox.error('Error generating template: ' + oError.message); })
+                .finally(function () { oSheet.destroy(); });
         },
 
-        /**
-         * Press handler: 'Upload Assets' toolbar button.
-         * Opens the file upload dialog.
-         * @param {sap.ui.model.odata.v4.Context} oContext binding context
-         */
-        openUploadDialog: function (oContext) {
-            // Store model reference for OData action call later
-            if (oContext) {
-                _oModel = oContext.getModel();
-            }
+        openUploadDialog: function (oContext, aSelectedContexts) {
+            _oModel = _resolveModel(oContext, aSelectedContexts);
 
             if (!_pDialog) {
                 _pDialog = Fragment.load({
                     name:       'assettracker.assettracker.ext.fragment.AssetUploadDialog',
-                    controller: oHandler   // plain module as fragment controller
+                    controller: oHandler
                 });
             }
 
-            _pDialog.then(function (oDialog) {
-                oDialog.open();
-            });
+            _pDialog.then(function (oDialog) { oDialog.open(); });
         },
 
-        /**
-         * FileUploader change event: read file as base64.
-         */
         onFileChange: function (oEvent) {
             var oFile = oEvent.getParameters().files[0];
             if (!oFile) { return; }
 
-            _sFileType = oFile.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-            _sFileName  = oFile.name;
+            _sFileType    = oFile.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+            _sFileName    = oFile.name;
 
             var oReader = new FileReader();
             oReader.onload = function (oE) {
-                // Strip 'data:<mime>;base64,' prefix — keep only base64 payload
                 _sFileContent = oE.target.result.split(',')[1];
             };
             oReader.readAsDataURL(oFile);
         },
 
-        /**
-         * Upload button press: call OData static action uploadAssets.
-         */
         onUploadPress: function () {
             if (!_sFileContent) {
                 MessageBox.error('Please select an Excel (.xlsx) file first.');
                 return;
             }
 
+            // Last-chance model resolution in case oContext was null on dialog open
             if (!_oModel) {
-                MessageBox.error('OData model not available. Close and reopen the dialog.');
+                _oModel = _resolveModel(null, null);
+            }
+
+            if (!_oModel) {
+                MessageBox.error('OData model not found. Please refresh the page and try again.');
                 return;
             }
 
@@ -123,9 +124,6 @@ sap.ui.define([
                 });
         },
 
-        /**
-         * Cancel button press: close dialog and reset state.
-         */
         onCancelUpload: function () {
             _closeAndReset();
         }
@@ -133,14 +131,13 @@ sap.ui.define([
 
     function _closeAndReset() {
         if (_pDialog) {
-            _pDialog.then(function (oDialog) {
-                oDialog.destroy();   // destroy = fresh state on next open
-            });
-            _pDialog = null;         // recreate on next openUploadDialog call
+            _pDialog.then(function (oDialog) { oDialog.destroy(); });
+            _pDialog = null;
         }
         _sFileContent = null;
         _sFileName    = null;
         _sFileType    = null;
+        // _oModel intentionally kept — stays valid for next upload
     }
 
     return oHandler;
